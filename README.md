@@ -7,15 +7,15 @@
 
 ## Purpose of This Repository
 
-Central home for Armbian's build automation: the reusable GitHub Actions pipeline that produces Armbian artifacts and images across nightly, stable, community and apps tracks, plus the `userpatches/` and release-notes headers those builds consume.
+Central home for Armbian's build automation: the reusable GitHub Actions pipeline that produces Armbian artifacts and images across nightly, stable, community and apps tracks, plus the `userpatches/` and release-note headers those builds consume.
 
 ## What's inside
 
 - **A reusable pipeline** (`complete-artifact-matrix.yml`) that clones [`armbian/build`](https://github.com/armbian/build), runs `compile.sh` across a per-board matrix, and publishes artifacts to OCI (`ghcr.io/armbian/os/*`) and images to GitHub Releases.
 - **Thin per-track wrappers** — nightly, all, all-stable, standard-support, community, apps, base-files — that call the reusable pipeline on schedules or on manual dispatch with track-specific inputs.
 - **Chunk workers** — `build-artifacts-chunk.yml` and `build-images-chunk.yml` — each is the per-chunk build body, written once and fanned out over a chunk matrix by the orchestrator.
-- **Userpatches** (`userpatches/`) — configs, image customization, and optional extensions the build framework picks up during a run.
-- **Release header generators** (`release-headers/`) — small shell scripts that emit the HTML body used when a release is created.
+- **Userpatches** (`userpatches/`) — configs, image customization and optional extensions the build framework picks up during a run.
+- **Release-header generators** (`release-headers/`) — small shell scripts that emit the HTML body used when a release is created.
 - **Operational workflows** — a watchdog that auto-retries jobs killed by self-hosted runner stalls, housekeeping that prunes old releases, and PR maintenance (labels, review listening).
 
 For an overview of workflow runs on this repo, see the Armbian CI dashboard:
@@ -118,7 +118,7 @@ The `userpatches/` directory is checked out inside every build and copied into t
 
 - **Auto-retry stalled runs.** Listens for `workflow_run: completed` on the build tracks and, if the run failed, re-runs only the failed jobs via `gh run rerun --failed`, guarded by an attempt budget and a majority-green threshold. A `workflow_dispatch` entry with `run_id` (and `ignore_threshold`) lets an operator force a re-run of a specific run.
 - **Delete old releases.** Runs daily at 03:00 UTC; only runs when the repo owner is `armbian`. Keeps the newest 3 stable (`X.Y.Z`) and 3 trunk (`X.Y.Z-trunk.N`) releases sorted by parsed version, prunes the rest.
-- **PR maintenance.** Auto-labels PRs by size, category, and quarter; removes `Ready to merge` on new commits; adds it back on committer approval; syncs `.github/labels.yml` to actual repo labels.
+- **PR maintenance.** Auto-labels PRs by size, category and quarter; removes `Ready to merge` on new commits; adds it back on committer approval; syncs `.github/labels.yml` to actual repo labels.
 
 ## Tooling
 
@@ -127,20 +127,13 @@ The `userpatches/` directory is checked out inside every build and copied into t
 ## Built with
 
 - **YAML** — GitHub Actions workflows in `.github/workflows/`, Dependabot, actionlint and labeler configs.
-- **Bash** — steps inside those workflows (via `run:`), release-header generators, `customize-image.sh`, and the extensions in `userpatches/extensions/`.
-- **Python 3** — `tools/update-workflow-board-lists.py`.
-- **GitHub CLI (`gh`)** and **`jq`** — used extensively from workflow `run:` steps to query releases, jobs, and labels.
-- **Docker** — the `armbian/build` framework runs inside a container; chunk jobs log in to `ghcr.io` to push artifacts.
+- **Bash** — step bodies inside those workflows (via `run:`), release-header generators, `customize-image.sh` and the userpatches extensions.
+- **Python** — `tools/update-workflow-board-lists.py`.
+- External tooling invoked from the pipeline: `gh` (GitHub CLI), `jq`, `rsync`, `curl`, `mktorrent`, Docker, and the `armbian/build` framework's `compile.sh`.
 
-## Related repositories
+## Related
 
-- [`armbian/build`](https://github.com/armbian/build) — the build framework (`compile.sh`) this pipeline drives.
-- [`armbian/os`](https://github.com/armbian/os) — release target for stable, nightly, cron, standard-support and base-files tracks.
-- [`armbian/community`](https://github.com/armbian/community) — release target for community-maintained images.
-- [`armbian/distribution`](https://github.com/armbian/distribution) — release target for apps images.
-- [`armbian/armbian.github.io`](https://github.com/armbian/armbian.github.io) (branch `data`) — source of release-specific target YAMLs consumed at build time.
-
-## Further reading
-
-- Armbian documentation: <https://docs.armbian.com>
-- Project website: <https://www.armbian.com>
+- [`armbian/build`](https://github.com/armbian/build) — the build framework this pipeline drives.
+- [`armbian/os`](https://github.com/armbian/os), [`armbian/community`](https://github.com/armbian/community), [`armbian/distribution`](https://github.com/armbian/distribution) — target repositories that own releases for each track.
+- [`armbian/armbian.github.io`](https://github.com/armbian/armbian.github.io) (`data` branch) — release targets consumed at build time.
+- Documentation: <https://docs.armbian.com> · Project site: <https://www.armbian.com>
