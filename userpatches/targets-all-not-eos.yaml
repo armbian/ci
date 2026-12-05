@@ -11,7 +11,6 @@ common-gha-configs:
         uboot: [ "self-hosted", "Linux", "fast", "X64" ]
         armbian-bsp-cli: [ "fast" ]
       by-name-and-arch:
-        rootfs-amd64: [ "self-hosted", "fast", "X64" ]
         rootfs-arm64: [ "self-hosted", "fast", "ARM64" ]
         rootfs-armhf: [ "self-hosted", "fast", "X64" ]
         rootfs-riscv64: [ "ubuntu-24.04-riscv" ]
