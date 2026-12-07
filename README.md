@@ -7,11 +7,11 @@
 
 ## Purpose of This Repository
 
-Central home for Armbian's build automation: the reusable GitHub Actions pipeline that produces Armbian artifacts and images across nightly, stable, community and apps tracks, plus the `userpatches/` and release-notes headers those builds consume.
+Central home for Armbian's build automation: the reusable GitHub Actions pipeline that drives [`armbian/build`](https://github.com/armbian/build) to produce Armbian artifacts and images across nightly, stable, community and apps tracks, plus the `userpatches/` and release-notes headers those builds consume.
 
 ## What's inside
 
-- **A reusable pipeline** (`complete-artifact-matrix.yml`) that clones [`armbian/build`](https://github.com/armbian/build), runs `compile.sh` across a per-board matrix, and publishes artifacts to OCI (`ghcr.io/armbian/os/*`) and images to GitHub Releases.
+- **A reusable pipeline** (`.github/workflows/complete-artifact-matrix.yml`) that clones [`armbian/build`](https://github.com/armbian/build), runs `compile.sh` across a per-board matrix, and publishes artifacts to OCI (`ghcr.io/armbian/os/*`) and images to GitHub Releases.
 - **Thin per-track wrappers** — nightly, all, all-stable, standard-support, community, apps, base-files — that call the reusable pipeline on schedules or on manual dispatch with track-specific inputs.
 - **Chunk workers** — `build-artifacts-chunk.yml` and `build-images-chunk.yml` — each is the per-chunk build body, written once and fanned out over a chunk matrix by the orchestrator.
 - **Userpatches** (`userpatches/`) — configs, image customization, and optional extensions the build framework picks up during a run.
@@ -65,7 +65,7 @@ team_check
    └─> version_prep          # resolves version, creates the GitHub Release up front
         └─> matrix_prep      # runs `compile.sh gha-matrix` -> chunked JSON matrices
              ├─> build-artifacts-chunk.yml   (matrixed, one job per chunk)
-             └─> build-images-chunk.yml     (matrixed, one job per chunk)
+             └─> build-images-chunk.yml      (matrixed, one job per chunk)
                   └─> publish / closing
 ```
 
@@ -127,20 +127,15 @@ The `userpatches/` directory is checked out inside every build and copied into t
 ## Built with
 
 - **YAML** — GitHub Actions workflows in `.github/workflows/`, Dependabot, actionlint and labeler configs.
-- **Bash** — steps inside those workflows (via `run:`), release-header generators, `customize-image.sh`, and the extensions in `userpatches/extensions/`.
-- **Python 3** — `tools/update-workflow-board-lists.py`.
-- **GitHub CLI (`gh`)** and **`jq`** — used extensively from workflow `run:` steps to query releases, jobs, and labels.
-- **Docker** — the `armbian/build` framework runs inside a container; chunk jobs log in to `ghcr.io` to push artifacts.
+- **Bash** — steps inside those workflows (via `run:`), release-header generators, `customize-image.sh`, and the `userpatches/extensions/*.sh` build extensions.
+- **Python** — `tools/update-workflow-board-lists.py`.
+- **Conf files** — the `userpatches/config-armbian-*.conf` build configs consumed by `armbian/build`.
 
-## Related repositories
+## Related
 
-- [`armbian/build`](https://github.com/armbian/build) — the build framework (`compile.sh`) this pipeline drives.
-- [`armbian/os`](https://github.com/armbian/os) — release target for stable, nightly, cron, standard-support and base-files tracks.
-- [`armbian/community`](https://github.com/armbian/community) — release target for community-maintained images.
-- [`armbian/distribution`](https://github.com/armbian/distribution) — release target for apps images.
-- [`armbian/armbian.github.io`](https://github.com/armbian/armbian.github.io) (branch `data`) — source of release-specific target YAMLs consumed at build time.
-
-## Further reading
-
-- Armbian documentation: <https://docs.armbian.com>
-- Project website: <https://www.armbian.com>
+- Armbian build framework: <https://github.com/armbian/build>
+- Armbian OS releases: <https://github.com/armbian/os>
+- Armbian community releases: <https://github.com/armbian/community>
+- Armbian distribution releases: <https://github.com/armbian/distribution>
+- Documentation: <https://docs.armbian.com>
+- Project site: <https://armbian.com>
