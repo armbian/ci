@@ -31,6 +31,7 @@ on:
           - aml-c400-plus
           - anbernic-rg-ds
           - anbernic-rg-vita-pro
+          - anbernic-rg40xxv-ddr3
           - arduino-uno-q
           - bananapi
           - bananapicm4io
@@ -186,7 +187,6 @@ on:
           - xiaomi-elish
           - youyeetoo-r1-v3
           - youyeetoo-yy3588
-          - ztl-a568
           # <<< board-options
       maintainer:
         description: 'Maintainer (build all boards of this maintainer)'
@@ -241,6 +241,7 @@ on:
           - MarusGradinaru
           - mlegenovic
           - NicoD-SBC
+          - Novice-PG
           - paolosabatino
           - Pillar1989
           - prahal
@@ -261,7 +262,6 @@ on:
           - tomazzaman
           - Tonymac32
           - torte71
-          - yanhy2000
           # <<< maintainer-options
       targetsFilterInclude:
         description: 'TARGETS_FILTER_INCLUDE, example: "BOARD:odroidhc4,BOARD:odroidn2"'
