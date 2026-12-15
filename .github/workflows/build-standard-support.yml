@@ -31,11 +31,11 @@ on:
           - aml-c400-plus
           - anbernic-rg-ds
           - anbernic-rg-vita-pro
-          - anbernic-rg40xxv-ddr3
           - arduino-uno-q
           - bananapi
           - bananapicm4io
           - bananapif3
+          - bananapim1plus
           - bananapim2s
           - bananapim4berry
           - bananapim4zero
@@ -241,7 +241,6 @@ on:
           - MarusGradinaru
           - mlegenovic
           - NicoD-SBC
-          - Novice-PG
           - paolosabatino
           - Pillar1989
           - prahal
