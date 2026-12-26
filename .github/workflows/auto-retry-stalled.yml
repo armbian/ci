@@ -78,8 +78,26 @@ jobs:
 
           # Count total and failed jobs in the latest attempt (paginate; 200+ jobs
           # possible). One object per page, then slurp+sum across pages.
-          jobs_json="$(gh api --paginate "repos/${GITHUB_REPOSITORY}/actions/runs/${RUN_ID}/jobs" \
-            --jq '{total: (.jobs | length), failed: ([.jobs[] | select(.conclusion == "failure")] | length)}')"
+          # GitHub answers some pages of a large run with HTTP 502: ask for one page at a
+          # time and repeat only that page, so one bad answer does not stop the retry.
+          jobs_page() {
+            local try
+            for try in 1 2 3 4 5; do
+              gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${RUN_ID}/jobs?per_page=30&page=$1" \
+                --jq '{total: (.jobs | length), failed: ([.jobs[] | select(.conclusion == "failure")] | length)}' && return 0
+              echo "Page $1: try ${try} of 5 failed." >&2
+              sleep $(( try * 5 ))
+            done
+            return 1
+          }
+          jobs_json=""
+          page=1
+          while :; do
+            counts="$(jobs_page "$page")"
+            [ "$(jq .total <<<"$counts")" -gt 0 ] || break
+            jobs_json+="${counts}"$'\n'
+            page=$(( page + 1 ))
+          done
           total="$(jq -s '[.[].total] | add // 0' <<<"$jobs_json")"
           failed="$(jq -s '[.[].failed] | add // 0' <<<"$jobs_json")"
           succeeded=$(( total - failed ))
