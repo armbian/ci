@@ -730,9 +730,65 @@ jobs:
   closing:
     name: "Footer"
     runs-on: ubuntu-latest
-    if: ${{ !failure() && !cancelled() && inputs.ref == '' }}
+    # A trunk run (nightly, community) also gets here when only image jobs failed; the
+    # first step then decides. Stable runs still need every job green.
+    if: ${{ !cancelled() && inputs.ref == '' && (!failure() || ((github.event.inputs.nightlybuild || inputs.nightlybuild_default) == 'yes' && needs.build-artifacts.result == 'success' && needs.build-images.result == 'failure')) }}
     needs: [ matrix_prep, build-artifacts, build-images ]
+    env:
+      # Publish a trunk release when at least this percentage of its images was built.
+      MIN_IMAGES_PERCENT: "95"
     steps:
+
+      - name: "Enough images to publish?"
+        id: images
+        env:
+          IMAGES_RESULT: ${{ needs.build-images.result }}
+        run: |
+          set -euo pipefail
+
+          if [ "$IMAGES_RESULT" != "failure" ]; then
+            echo "publish=yes" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          # One page at a time: GitHub answers some pages of a large run with HTTP 502.
+          jobs_page() {
+            local try
+            for try in 1 2 3 4 5; do
+              gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}/jobs?per_page=30&page=$1" \
+                --jq '.jobs[] | [.conclusion // "running", .name] | @tsv' && return 0
+              echo "Page $1: try ${try} of 5 failed." >&2
+              sleep $(( try * 5 ))
+            done
+            return 1
+          }
+          jobs=""
+          page=1
+          while :; do
+            rows="$(jobs_page "$page")"
+            [ -n "$rows" ] || break
+            jobs+="${rows}"$'\n'
+            page=$(( page + 1 ))
+          done
+
+          images="$(grep -F 'build-images (' <<<"$jobs" | grep -v '^skipped' || true)"
+          total="$(grep -c . <<<"$images" || true)"
+          missing="$(grep -v '^success' <<<"$images" | sed 's|.* / ||' | sort || true)"
+          failed="$(grep -c . <<<"$missing" || true)"
+          built=$(( total - failed ))
+
+          publish=no
+          if [ "$total" -gt 0 ] && [ $(( built * 100 )) -ge $(( MIN_IMAGES_PERCENT * total )) ]; then
+            publish=yes
+          fi
+          echo "publish=${publish}" >> "$GITHUB_OUTPUT"
+          {
+            echo "### ${built} of ${total} images built, publish: ${publish}"
+            echo ""
+            echo "Not in this release:"
+            echo ""
+            sed 's/^/- /' <<<"$missing"
+          } | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: "Keep only 30 days of workflow logs"
         uses: igorjs/gh-actions-clean-workflow@v8
@@ -742,7 +798,7 @@ jobs:
           runs_to_keep: 0 # optional
 
       - name: "Mark release ${{ needs.matrix_prep.outputs.version }} as latest"
-        if: ${{ (github.event.inputs.skipImages || inputs.skipimages_default) != 'yes' }}
+        if: ${{ steps.images.outputs.publish == 'yes' && (github.event.inputs.skipImages || inputs.skipimages_default) != 'yes' }}
         uses: softprops/action-gh-release@v3
         with:
           repository: ${{ env.RELEASE_TARGET_REPOSITORY }}
@@ -752,7 +808,7 @@ jobs:
           token: "${{ secrets.ACCESS_TOKEN || github.token }}"
 
       - name: "Run repository mirroring to CDN"
-        if: ${{ (github.event.inputs.skipImages || inputs.skipimages_default) == 'no' && (github.event.inputs.nightlybuild || inputs.nightlybuild_default) == 'yes' }}
+        if: ${{ steps.images.outputs.publish == 'yes' && (github.event.inputs.skipImages || inputs.skipimages_default) == 'no' && (github.event.inputs.nightlybuild || inputs.nightlybuild_default) == 'yes' }}
         uses: peter-evans/repository-dispatch@v4
         with:
           token: ${{ secrets.DISPATCH }}
@@ -761,7 +817,7 @@ jobs:
           client-payload: '{"pull_repository": "${{ env.RELEASE_TARGET_REPOSITORY }}", "cdn_tag": "${{ env.RELEASE_REPOSITORY }}"}'
 
       - name: "Run webindex update action"
-        if: ${{ (github.event.inputs.skipImages || inputs.skipimages_default) == 'no' && (github.event.inputs.nightlybuild || inputs.nightlybuild_default) == 'yes' }}
+        if: ${{ steps.images.outputs.publish == 'yes' && (github.event.inputs.skipImages || inputs.skipimages_default) == 'no' && (github.event.inputs.nightlybuild || inputs.nightlybuild_default) == 'yes' }}
         uses: peter-evans/repository-dispatch@v4
         with:
           token: ${{ secrets.DISPATCH }}
