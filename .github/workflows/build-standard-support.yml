@@ -133,6 +133,7 @@ on:
           - radxa-cm5-io
           - radxa-dragon-q6a
           - radxa-dragon-q8b
+          - radxa-dragonstation
           - radxa-e24c
           - radxa-e25
           - radxa-e52c
