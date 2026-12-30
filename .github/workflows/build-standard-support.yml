@@ -32,6 +32,18 @@ on:
           - anbernic-rg-ds
           - anbernic-rg-vita-pro
           - arduino-uno-q
+          - armsom-aim7-io
+          - armsom-cm5-io
+          - armsom-cm5-rpi-cm4-io
+          - armsom-cm7s-io
+          - armsom-forge1
+          - armsom-sige1
+          - armsom-sige3
+          - armsom-sige5
+          - armsom-sige6
+          - armsom-sige7
+          - armsom-sige7s
+          - armsom-w3
           - bananapi
           - bananapicm4io
           - bananapif3
@@ -213,6 +225,7 @@ on:
           - efectn
           - engineer-80
           - fridtjof
+          - gahingwoo
           - glneo
           - Grippy98
           - Heisath
