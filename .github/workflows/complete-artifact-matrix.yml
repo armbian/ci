@@ -221,12 +221,19 @@ jobs:
           token: ${{ secrets.ACCESS_TOKEN || github.token }}
 
       # A stable bump publishes BSP packages that depend on base-files of the new
-      # version. Build base-files now, so that they reach the repository first.
+      # version. Start the base-files build now. This is best effort: nothing waits
+      # for that run. The daily base-files build is the fallback.
       - name: "Build base-files ${{ steps.version.outputs.version }}"
         if: ${{ inputs.stable_bump == 'yes' }}
+        continue-on-error: true
+        env:
+          BF_REPO: ${{ github.repository }}
+          BF_REF: ${{ github.ref_name }}
+          BF_VERSION: ${{ steps.version.outputs.version }}
         run: |
-          gh workflow run build-base-files.yml -R "${{ github.repository }}" \
-            --ref "${{ github.ref_name }}" -f versionOverride="${{ steps.version.outputs.version }}"
+          gh workflow run build-base-files.yml -R "${BF_REPO}" --ref "${BF_REF}" \
+            -f versionOverride="${BF_VERSION}" ||
+            echo "::warning::base-files ${BF_VERSION} build did not start: the daily run builds it"
 
     outputs:
       version: ${{ steps.version.outputs.version }}
