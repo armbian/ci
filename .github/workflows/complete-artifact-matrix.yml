@@ -220,6 +220,14 @@ jobs:
           make_latest: false
           token: ${{ secrets.ACCESS_TOKEN || github.token }}
 
+      # A stable bump publishes BSP packages that depend on base-files of the new
+      # version. Build base-files now, so that they reach the repository first.
+      - name: "Build base-files ${{ steps.version.outputs.version }}"
+        if: ${{ inputs.stable_bump == 'yes' }}
+        run: |
+          gh workflow run build-base-files.yml -R "${{ github.repository }}" \
+            --ref "${{ github.ref_name }}" -f versionOverride="${{ steps.version.outputs.version }}"
+
     outputs:
       version: ${{ steps.version.outputs.version }}
 
